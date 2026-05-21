@@ -1,0 +1,16 @@
+{
+  "name": "@uniblox/shared",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"No tests for shared package\""
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}

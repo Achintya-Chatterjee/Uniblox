@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CartStatus {
+  OPEN
+  CHECKED_OUT
+}
+
+enum DiscountStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  CANCELLED
+}
+
+model Product {
+  id             String      @id @default(cuid())
+  sku            String      @unique
+  name           String
+  unitPriceCents Int
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  status    CartStatus @default(OPEN)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  items     CartItem[]
+  order     Order?
+}
+
+model CartItem {
+  id                     String   @id @default(cuid())
+  cartId                 String
+  productId              String
+  quantity               Int
+  unitPriceSnapshotCents Int
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  cart                   Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product                Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id                  Int       @id @default(autoincrement())
+  publicId            String    @unique @default(cuid())
+  cartId              String    @unique
+  customerEmail       String
+  subtotalCents       Int
+  discountCents       Int       @default(0)
+  totalCents          Int
+  appliedDiscountCode String?
+  createdAt           DateTime  @default(now())
+  cart                Cart      @relation(fields: [cartId], references: [id], onDelete: Restrict)
+  items               OrderItem[]
+}
+
+model OrderItem {
+  id                     String   @id @default(cuid())
+  orderId                Int
+  productId              String
+  nameSnapshot           String
+  unitPriceSnapshotCents Int
+  quantity               Int
+  lineTotalCents         Int
+  order                  Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product                Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
+
+model DiscountCode {
+  id                   String         @id @default(cuid())
+  code                 String         @unique
+  percentOff           Int
+  status               DiscountStatus @default(ACTIVE)
+  generatedFromOrderId Int?           @unique
+  usedByOrderId        Int?           @unique
+  expiresAt            DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+}
+
+model DiscountPolicy {
+  id               String   @id @default("default")
+  nthOrder         Int
+  rewardPercentOff Int
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}

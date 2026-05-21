@@ -1,0 +1,422 @@
+{
+  "info": {
+    "_postman_id": "6f6f7945-0afb-4b3b-9f58-d6bd7c8fa111",
+    "name": "Uniblox Ecommerce Assignment",
+    "description": "End-to-end API flow for cart, checkout, rewards, and admin stats.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "productId", "value": "" },
+    { "key": "cartId", "value": "" },
+    { "key": "eligibleOrderId", "value": "" },
+    { "key": "discountCode", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1) Get Products",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/products",
+          "host": ["{{baseUrl}}"],
+          "path": ["products"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "pm.test(\"Products array exists\", function () {",
+              "  pm.expect(Array.isArray(data.products)).to.eql(true);",
+              "  pm.expect(data.products.length).to.be.above(0);",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"productId\", data.products[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) Add Item To Cart",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 2\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/cart/items",
+          "host": ["{{baseUrl}}"],
+          "path": ["cart", "items"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "pm.test(\"cartId returned\", function () {",
+              "  pm.expect(data.cartId).to.be.a(\"string\");",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"cartId\", data.cartId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3) Get Cart",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/cart/{{cartId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["cart", "{{cartId}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "pm.test(\"Cart has at least one item\", function () {",
+              "  pm.expect(Array.isArray(data.items)).to.eql(true);",
+              "  pm.expect(data.items.length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4) Checkout With Invalid Discount (Expected 400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"customerEmail\": \"invalid-discount@test.com\",\n  \"discountCode\": \"NOTVALID\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["checkout"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 400\", function () {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) Add Item For Valid Checkout",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/cart/items",
+          "host": ["{{baseUrl}}"],
+          "path": ["cart", "items"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"cartId\", pm.response.json().cartId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6) Checkout Without Discount",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"customerEmail\": \"normal-checkout@test.com\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["checkout"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "if (data.rewardCouponEligible) {",
+              "  pm.collectionVariables.set(\"eligibleOrderId\", String(data.sequenceNumber));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7) Add + Checkout Until Eligible (Manual Repeat)",
+      "item": [
+        {
+          "name": "7.1 Add Item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cart/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["cart", "items"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.collectionVariables.set(\"cartId\", pm.response.json().cartId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7.2 Checkout and Capture eligibleOrderId",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"customerEmail\": \"eligible{{$timestamp}}@test.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["checkout"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const data = pm.response.json();",
+                  "if (data.rewardCouponEligible) {",
+                  "  pm.collectionVariables.set(\"eligibleOrderId\", String(data.sequenceNumber));",
+                  "}",
+                  "",
+                  "pm.test(\"If reward eligible, eligibleOrderId is saved\", function () {",
+                  "  if (data.rewardCouponEligible) {",
+                  "    pm.expect(pm.collectionVariables.get(\"eligibleOrderId\")).to.eql(String(data.sequenceNumber));",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8) Generate Discount For Eligible Order",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": {{eligibleOrderId}}\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/admin/discounts/generate",
+          "host": ["{{baseUrl}}"],
+          "path": ["admin", "discounts", "generate"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "pm.collectionVariables.set(\"discountCode\", data.code);",
+              "",
+              "pm.test(\"discountCode saved\", function () {",
+              "  pm.expect(pm.collectionVariables.get(\"discountCode\")).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9) Add Item For Discounted Checkout",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 3\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/cart/items",
+          "host": ["{{baseUrl}}"],
+          "path": ["cart", "items"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.collectionVariables.set(\"cartId\", pm.response.json().cartId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10) Checkout With Valid Discount",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cartId\": \"{{cartId}}\",\n  \"customerEmail\": \"with-discount@test.com\",\n  \"discountCode\": \"{{discountCode}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/checkout",
+          "host": ["{{baseUrl}}"],
+          "path": ["checkout"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\", function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "pm.test(\"Discount is applied\", function () {",
+              "  pm.expect(data.discountCents).to.be.above(0);",
+              "  pm.expect(data.appliedDiscountCode).to.eql(pm.collectionVariables.get(\"discountCode\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11) Get Admin Stats",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/admin/stats",
+          "host": ["{{baseUrl}}"],
+          "path": ["admin", "stats"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const data = pm.response.json();",
+              "pm.test(\"Stats payload fields exist\", function () {",
+              "  pm.expect(data).to.have.property(\"itemsPurchasedCount\");",
+              "  pm.expect(data).to.have.property(\"grossRevenueCents\");",
+              "  pm.expect(data).to.have.property(\"discountGivenCents\");",
+              "  pm.expect(data).to.have.property(\"netRevenueCents\");",
+              "  pm.expect(data).to.have.property(\"discountCodesIssued\");",
+              "  pm.expect(data).to.have.property(\"discountCodesUsed\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
